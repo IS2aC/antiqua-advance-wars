@@ -103,6 +103,7 @@ export class BattleScene extends Phaser.Scene {
       this,
       () => controller?.requestEndTurn(),
       () => void controller?.openPauseMenu(),
+      (worldX, worldY) => controller?.lookAt(worldX, worldY),
     );
     const player = new EventPlayer(this, { map, units, hud, banner }, this.combatPresenter());
 

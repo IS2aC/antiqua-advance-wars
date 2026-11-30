@@ -15,6 +15,8 @@ import { LOGICAL_HEIGHT, LOGICAL_WIDTH, TILE_SIZE } from '../config';
 import { GRID, panel } from '../ui/panels';
 import { pinToScreen, uiText } from './text';
 import { DISABLED_TEXT_COLOR, TEAM_COLORS } from './palette';
+import { MiniMap } from './MiniMap';
+import { loadOptions, saveOptions } from '../persistence/options';
 
 const MARGIN = 4;
 const BAR_H = GRID * 3;
@@ -40,6 +42,11 @@ export class Hud {
   private readonly buttonLabel: Phaser.GameObjects.Text;
   private readonly pauseButton: Phaser.GameObjects.NineSlice;
   private readonly pauseIcon: Phaser.GameObjects.Graphics;
+  private readonly mapButton: Phaser.GameObjects.NineSlice;
+  private readonly mapIcon: Phaser.GameObjects.Graphics;
+  private readonly miniMap: MiniMap;
+  private miniMapShown = loadOptions().miniMap;
+  private visible = true;
 
   private readonly info: Phaser.GameObjects.Container;
   private readonly infoPanel: Phaser.GameObjects.NineSlice;
@@ -53,9 +60,15 @@ export class Hud {
 
   /**
    * `onButton` : clic sur le bouton en haut à droite (« Fin de tour », ou « Accélérer ») ;
-   * `onPause` : clic sur le bouton pause, juste à sa gauche.
+   * `onPause` : clic sur le bouton pause, juste à sa gauche ; `onLook` : centrer la vue sur
+   * un point du monde (toucher la mini-carte).
    */
-  constructor(scene: Phaser.Scene, onButton: () => void, onPause: () => void) {
+  constructor(
+    scene: Phaser.Scene,
+    onButton: () => void,
+    onPause: () => void,
+    onLook: (worldX: number, worldY: number) => void,
+  ) {
     // ——— Barre d'état ———
     this.statusPanel = panel(scene, MARGIN, 0, 200, BAR_H);
     this.teamPip = scene.add.rectangle(MARGIN + 8, BAR_H / 2, 6, 6, 0xffffff).setOrigin(0, 0.5);
@@ -83,10 +96,28 @@ export class Hud {
     this.pauseIcon.fillStyle(0xfff4c8, 1);
     this.pauseIcon.fillRect(pauseX + 8, 7, 3, 10).fillRect(pauseX + 13, 7, 3, 10);
 
+    // Bouton de la mini-carte, à gauche de la pause : une petite carte quadrillée.
+    const mapX = pauseX - MARGIN - PAUSE_W;
+    this.mapButton = panel(scene, mapX, 0, PAUSE_W, BAR_H, 'button');
+    this.mapButton.setInteractive({ useHandCursor: true });
+    this.mapButton.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      if (pointer.leftButtonDown()) this.toggleMiniMap();
+    });
+    this.mapButton.on('pointerover', () => this.mapButton.setTint(0xffe0a0));
+    this.mapButton.on('pointerout', () => this.mapButton.clearTint());
+    this.mapIcon = scene.add.graphics();
+    this.mapIcon.lineStyle(1, 0xfff4c8, 1).strokeRect(mapX + 6.5, 6.5, 11, 11);
+    this.mapIcon
+      .fillStyle(0xfff4c8, 1)
+      .fillRect(mapX + 9, 9, 3, 3)
+      .fillRect(mapX + 13, 13, 2, 2);
+
     this.bar = scene.add.container(0, MARGIN, [
       this.statusPanel,
       this.teamPip,
       this.status,
+      this.mapButton,
+      this.mapIcon,
       this.pauseButton,
       this.pauseIcon,
       this.button,
@@ -114,6 +145,8 @@ export class Hud {
       this.unitDetail,
     ]);
     pinToScreen(this.info).setDepth(40);
+
+    this.miniMap = new MiniMap(scene, onLook);
   }
 
   sync(state: GameState): void {
@@ -128,6 +161,9 @@ export class Hud {
     );
     this.statusPanel.setSize(Math.ceil((this.status.width + 32) / GRID) * GRID, BAR_H);
     this.teamPip.setFillStyle(TEAM_COLORS[state.currentPlayer]);
+    this.miniMap.sync(state);
+    this.refreshMiniMap();
+    this.placeInfo();
   }
 
   /** Met à jour le panneau d'informations pour la case visée. */
@@ -200,15 +236,41 @@ export class Hud {
   }
 
   setVisible(visible: boolean): void {
+    this.visible = visible;
     this.bar.setVisible(visible);
     this.info.setVisible(visible);
+    this.refreshMiniMap();
   }
 
+  private toggleMiniMap(): void {
+    this.miniMapShown = !this.miniMapShown;
+    saveOptions({ ...loadOptions(), miniMap: this.miniMapShown });
+    this.refreshMiniMap();
+  }
+
+  /** Bouton et mini-carte seulement si la carte dépasse l'écran. */
+  private refreshMiniMap(): void {
+    const useful = this.miniMap.useful;
+    this.mapButton.setVisible(useful);
+    this.mapIcon.setVisible(useful).setAlpha(this.miniMapShown ? 1 : 0.5);
+    this.miniMap.setVisible(this.visible && useful && this.miniMapShown);
+  }
+
+  /**
+   * Panneau d'informations en bas (en haut si la barre est en bas), du côté opposé au
+   * curseur ; la mini-carte du même côté, à l'autre bout, contre la barre.
+   */
   private placeInfo(): void {
     const height = this.infoPanel.height;
     const barAtBottom = this.bar.y > LOGICAL_HEIGHT / 2;
     const y = barAtBottom ? BAR_H + MARGIN * 2 : LOGICAL_HEIGHT - height - MARGIN;
     const x = this.infoOnLeft ? MARGIN : LOGICAL_WIDTH - INFO_W - MARGIN;
     this.info.setPosition(x, y);
+
+    const mapX = this.infoOnLeft ? MARGIN : LOGICAL_WIDTH - this.miniMap.width - MARGIN;
+    const mapY = barAtBottom
+      ? LOGICAL_HEIGHT - BAR_H - MARGIN * 2 - this.miniMap.height
+      : BAR_H + MARGIN * 2;
+    this.miniMap.setPosition(mapX, mapY);
   }
 }

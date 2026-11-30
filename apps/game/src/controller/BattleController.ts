@@ -243,6 +243,14 @@ export class BattleController {
     camera.setScroll(camera.scrollX - dx, camera.scrollY - dy);
   }
 
+  /** Mini-carte : la caméra se centre sur ce point du monde (dans les limites de la carte). */
+  lookAt(worldX: number, worldY: number): void {
+    if (this.mode === 'paused' || this.mode === 'over') return;
+    this.cameraTween?.stop();
+    this.cameraTween = null;
+    this.scene.cameras.main.centerOn(worldX, worldY);
+  }
+
   /**
    * Pause (bouton du HUD ou Échap) : reprendre, sauvegarder et quitter, ou abandonner.
    * Seulement quand la carte attend une commande : jamais pendant une animation, un menu

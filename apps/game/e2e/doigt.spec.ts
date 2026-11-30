@@ -81,3 +81,81 @@ test('au doigt : la ligne touchée du menu de production est celle produite', as
   const built = (await state(page)).units.find((unit) => unit.x === 4 && unit.y === 12);
   expect(built).toMatchObject({ owner: 'koush', type: 'convoi', hasActed: true });
 });
+
+/** Centre (pixels logiques d'écran) de la mini-carte, et du bouton qui l'affiche ou la cache. */
+async function miniMapPoints(page: Page): Promise<{
+  map: { left: number; top: number; right: number; bottom: number } | null;
+  button: { x: number; y: number };
+}> {
+  return page.evaluate(() => {
+    interface Node {
+      type?: string;
+      visible?: boolean;
+      list?: Node[];
+      input?: { enabled: boolean } | null;
+      getBounds?: () => { left: number; top: number; right: number; bottom: number };
+    }
+    const game = (window as unknown as { __ANTIQUA_GAME__: PhaserLike }).__ANTIQUA_GAME__;
+    const containers = game.scene.getScene('Battle').children.list as Node[];
+    // La mini-carte : une seule zone, à côté de deux dessins (cases et cadre de vue).
+    const mini = containers.find(
+      (c) =>
+        c.type === 'Container' &&
+        (c.list ?? []).filter((n) => n.type === 'Graphics').length === 2 &&
+        (c.list ?? []).some((n) => n.type === 'Zone'),
+    );
+    const zone = mini?.list?.find((n) => n.type === 'Zone');
+    // Le bouton : premier bouton de la barre (avant la pause et « Fin de tour »).
+    const bar = containers.find(
+      (c) =>
+        c.type === 'Container' &&
+        (c.list ?? []).filter((n) => n.type === 'NineSlice' && n.input).length === 3,
+    );
+    const button = bar?.list?.find((n) => n.type === 'NineSlice' && n.input)?.getBounds?.();
+    if (!button) throw new Error('Bouton de la mini-carte introuvable');
+    // Les rectangles de Phaser n'ont que des accesseurs : on les recopie en objet simple.
+    const box = mini?.visible ? zone?.getBounds?.() : undefined;
+    return {
+      map: box ? { left: box.left, top: box.top, right: box.right, bottom: box.bottom } : null,
+      button: { x: (button.left + button.right) / 2, y: (button.top + button.bottom) / 2 },
+    };
+  });
+}
+
+async function cameraScroll(page: Page): Promise<{ x: number; y: number }> {
+  return page.evaluate(() => {
+    const game = (window as unknown as { __ANTIQUA_GAME__: PhaserLike }).__ANTIQUA_GAME__;
+    const camera = game.scene.getScene('Battle').cameras.main;
+    return { x: camera.scrollX, y: camera.scrollY };
+  });
+}
+
+test('au doigt : la mini-carte déplace la vue, et son bouton la cache', async ({ page }) => {
+  await page.goto('/jeu.html?mode=ia&carte=carrefour');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForScene(page, 'Battle');
+  await waitForMode(page, 'idle', 20_000);
+
+  // La vue part du QG de Koush, en haut à gauche ; on touche le coin opposé de la mini-carte.
+  const before = await cameraScroll(page);
+  const { map, button } = await miniMapPoints(page);
+  if (!map) throw new Error('Mini-carte cachée');
+  await tapLogical(page, map.right - 2, map.bottom - 2, false);
+  const after = await cameraScroll(page);
+  // La carte tient en largeur sur cet écran : seule la vue verticale peut défiler.
+  expect(after.x).toBeGreaterThanOrEqual(before.x);
+  expect(after.y).toBeGreaterThan(before.y);
+  // Toucher la mini-carte ne déplace pas le curseur de case : on reste en attente.
+  expect(
+    await page.evaluate(() => (window as { __ANTIQUA__?: { mode(): string } }).__ANTIQUA__?.mode()),
+  ).toBe('idle');
+
+  // Le bouton la cache, et le choix est gardé.
+  await tapLogical(page, button.x, button.y, false);
+  expect((await miniMapPoints(page)).map).toBeNull();
+  await page.reload();
+  await waitForScene(page, 'Battle');
+  await waitForMode(page, 'idle', 20_000);
+  expect((await miniMapPoints(page)).map).toBeNull();
+});
