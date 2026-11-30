@@ -72,8 +72,11 @@ export class ActionMenu {
         .setOrigin(0)
         .setInteractive({ useHandCursor: item.enabled !== false });
       zone.on('pointerover', () => this.select(index));
+      // Au doigt, pas de survol : la ligne touchée doit d'abord être sélectionnée.
       zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-        if (pointer.leftButtonDown()) this.confirm();
+        if (!pointer.leftButtonDown()) return;
+        this.select(index);
+        this.confirm();
       });
       return zone;
     });
