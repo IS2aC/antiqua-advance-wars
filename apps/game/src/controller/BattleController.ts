@@ -243,6 +243,14 @@ export class BattleController {
     camera.setScroll(camera.scrollX - dx, camera.scrollY - dy);
   }
 
+  /** Mini-carte : la caméra se centre sur ce point du monde (dans les limites de la carte). */
+  lookAt(worldX: number, worldY: number): void {
+    if (this.mode === 'paused' || this.mode === 'over') return;
+    this.cameraTween?.stop();
+    this.cameraTween = null;
+    this.scene.cameras.main.centerOn(worldX, worldY);
+  }
+
   /**
    * Pause (bouton du HUD ou Échap) : reprendre, sauvegarder et quitter, ou abandonner.
    * Seulement quand la carte attend une commande : jamais pendant une animation, un menu
@@ -264,6 +272,28 @@ export class BattleController {
       if (choice !== 'quitter') this.remote.resign();
     } else if (choice === 'quitter') saveGame(this.state, this.aiPlayers);
     else clearSave();
+    this.onFinished('menu');
+  }
+
+  /**
+   * Bouton « Quitter » : après confirmation, retour au menu principal. La partie est
+   * sauvegardée telle quelle (en ligne, le serveur la garde : on la reprend depuis le salon).
+   * Mêmes moments que la pause : jamais pendant une animation ou le tour de l'IA.
+   */
+  async requestQuit(): Promise<void> {
+    if (this.mode !== 'idle' && this.mode !== 'inspecting') return;
+    this.clearSelection();
+    this.mode = 'paused';
+    const quit = await this.views.pauseMenu.confirmQuit(
+      this.remote
+        ? 'La partie continue en ligne : reprends-la depuis le salon.'
+        : 'La partie est sauvegardée : « Continuer » la reprendra ici.',
+    );
+    if (!quit) {
+      this.mode = 'idle';
+      return;
+    }
+    if (!this.remote) saveGame(this.state, this.aiPlayers);
     this.onFinished('menu');
   }
 

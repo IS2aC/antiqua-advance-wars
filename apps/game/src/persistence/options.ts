@@ -8,9 +8,11 @@ const KEY = 'antiqua:options';
 export interface Options {
   /** Scènes de combat dessinées plein écran (sinon : animation courte sur la carte). */
   readonly combatScenes: boolean;
+  /** Mini-carte affichée (quand la carte dépasse l'écran). */
+  readonly miniMap: boolean;
 }
 
-const DEFAULTS: Options = { combatScenes: true };
+const DEFAULTS: Options = { combatScenes: true, miniMap: true };
 
 export function loadOptions(): Options {
   try {
@@ -20,6 +22,7 @@ export function loadOptions(): Options {
     return {
       combatScenes:
         typeof parsed.combatScenes === 'boolean' ? parsed.combatScenes : DEFAULTS.combatScenes,
+      miniMap: typeof parsed.miniMap === 'boolean' ? parsed.miniMap : DEFAULTS.miniMap,
     };
   } catch {
     return DEFAULTS;
