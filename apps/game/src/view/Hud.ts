@@ -12,7 +12,7 @@ import {
   type Position,
 } from '@antiqua/engine';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH, TILE_SIZE } from '../config';
-import { GRID, panel } from '../ui/panels';
+import { GRID, panel, snap } from '../ui/panels';
 import { pinToScreen, uiText } from './text';
 import { DISABLED_TEXT_COLOR, TEAM_COLORS } from './palette';
 import { MiniMap } from './MiniMap';
@@ -21,9 +21,11 @@ import { loadOptions, saveOptions } from '../persistence/options';
 const MARGIN = 4;
 const BAR_H = GRID * 3;
 const BUTTON_W = GRID * 13;
-const PAUSE_W = GRID * 3;
+const ICON_W = GRID * 3;
 const INFO_W = GRID * 24;
 const PIP = 5;
+/** Place de la pastille et des marges autour du texte d'état. */
+const STATUS_PAD = 32;
 
 const formatGold = (amount: number) => amount.toLocaleString('fr-FR').replace(/\s/g, ' ');
 
@@ -41,7 +43,9 @@ export class Hud {
   private readonly button: Phaser.GameObjects.NineSlice;
   private readonly buttonLabel: Phaser.GameObjects.Text;
   private readonly pauseButton: Phaser.GameObjects.NineSlice;
-  private readonly pauseIcon: Phaser.GameObjects.Graphics;
+  private readonly pauseLabel: Phaser.GameObjects.Text;
+  private readonly quitButton: Phaser.GameObjects.NineSlice;
+  private readonly quitLabel: Phaser.GameObjects.Text;
   private readonly mapButton: Phaser.GameObjects.NineSlice;
   private readonly mapIcon: Phaser.GameObjects.Graphics;
   private readonly miniMap: MiniMap;
@@ -60,51 +64,56 @@ export class Hud {
 
   /**
    * `onButton` : clic sur le bouton en haut à droite (« Fin de tour », ou « Accélérer ») ;
-   * `onPause` : clic sur le bouton pause, juste à sa gauche ; `onLook` : centrer la vue sur
-   * un point du monde (toucher la mini-carte).
+   * `onPause` : bouton « Pause », juste à sa gauche ; `onQuit` : bouton « Quitter » ;
+   * `onLook` : centrer la vue sur un point du monde (toucher la mini-carte).
    */
   constructor(
     scene: Phaser.Scene,
     onButton: () => void,
     onPause: () => void,
+    onQuit: () => void,
     onLook: (worldX: number, worldY: number) => void,
   ) {
     // ——— Barre d'état ———
     this.statusPanel = panel(scene, MARGIN, 0, 200, BAR_H);
     this.teamPip = scene.add.rectangle(MARGIN + 8, BAR_H / 2, 6, 6, 0xffffff).setOrigin(0, 0.5);
     this.status = uiText(scene, MARGIN + 20, 4, '');
-    this.button = panel(scene, LOGICAL_WIDTH - MARGIN - BUTTON_W, 0, BUTTON_W, BAR_H, 'button');
-    this.button.setInteractive({ useHandCursor: true });
-    this.buttonLabel = uiText(scene, LOGICAL_WIDTH - MARGIN - BUTTON_W / 2, 4, 'Fin de tour');
-    this.buttonLabel.setOrigin(0.5, 0);
-    this.button.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.leftButtonDown()) onButton();
-    });
-    this.button.on('pointerover', () => this.button.setTint(0xffe0a0));
-    this.button.on('pointerout', () => this.button.clearTint());
 
-    // Bouton pause : deux barres verticales dessinées (pas de glyphe dans la police).
-    const pauseX = LOGICAL_WIDTH - MARGIN - BUTTON_W - MARGIN - PAUSE_W;
-    this.pauseButton = panel(scene, pauseX, 0, PAUSE_W, BAR_H, 'button');
-    this.pauseButton.setInteractive({ useHandCursor: true });
-    this.pauseButton.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.leftButtonDown()) onPause();
-    });
-    this.pauseButton.on('pointerover', () => this.pauseButton.setTint(0xffe0a0));
-    this.pauseButton.on('pointerout', () => this.pauseButton.clearTint());
-    this.pauseIcon = scene.add.graphics();
-    this.pauseIcon.fillStyle(0xfff4c8, 1);
-    this.pauseIcon.fillRect(pauseX + 8, 7, 3, 10).fillRect(pauseX + 13, 7, 3, 10);
+    // Boutons, de droite à gauche : « Fin de tour », « Pause », « Quitter », mini-carte.
+    // Pause et Quitter sont écrits en toutes lettres : au téléphone, une icône seule se
+    // remarque mal.
+    let right = LOGICAL_WIDTH - MARGIN;
+    const addButton = (width: number, onClick: () => void) => {
+      const x = right - width;
+      right = x - MARGIN;
+      const button = panel(scene, x, 0, width, BAR_H, 'button');
+      button.setInteractive({ useHandCursor: true });
+      button.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        if (pointer.leftButtonDown()) onClick();
+      });
+      button.on('pointerover', () => button.setTint(0xffe0a0));
+      button.on('pointerout', () => button.clearTint());
+      return button;
+    };
+    const addLabel = (button: Phaser.GameObjects.NineSlice, text: string) =>
+      uiText(scene, button.x + button.width / 2, 4, text).setOrigin(0.5, 0);
+    const widthFor = (text: string) => {
+      const probe = uiText(scene, 0, 0, text);
+      const width = probe.width;
+      probe.destroy();
+      return snap(width + GRID * 2);
+    };
 
-    // Bouton de la mini-carte, à gauche de la pause : une petite carte quadrillée.
-    const mapX = pauseX - MARGIN - PAUSE_W;
-    this.mapButton = panel(scene, mapX, 0, PAUSE_W, BAR_H, 'button');
-    this.mapButton.setInteractive({ useHandCursor: true });
-    this.mapButton.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.leftButtonDown()) this.toggleMiniMap();
-    });
-    this.mapButton.on('pointerover', () => this.mapButton.setTint(0xffe0a0));
-    this.mapButton.on('pointerout', () => this.mapButton.clearTint());
+    this.button = addButton(BUTTON_W, onButton);
+    this.buttonLabel = addLabel(this.button, 'Fin de tour');
+    this.pauseButton = addButton(widthFor('Pause'), onPause);
+    this.pauseLabel = addLabel(this.pauseButton, 'Pause');
+    this.quitButton = addButton(widthFor('Quitter'), onQuit);
+    this.quitLabel = addLabel(this.quitButton, 'Quitter');
+
+    // Bouton de la mini-carte : une petite carte quadrillée.
+    this.mapButton = addButton(ICON_W, () => this.toggleMiniMap());
+    const mapX = this.mapButton.x;
     this.mapIcon = scene.add.graphics();
     this.mapIcon.lineStyle(1, 0xfff4c8, 1).strokeRect(mapX + 6.5, 6.5, 11, 11);
     this.mapIcon
@@ -118,8 +127,10 @@ export class Hud {
       this.status,
       this.mapButton,
       this.mapIcon,
+      this.quitButton,
+      this.quitLabel,
       this.pauseButton,
-      this.pauseIcon,
+      this.pauseLabel,
       this.button,
       this.buttonLabel,
     ]);
@@ -150,19 +161,30 @@ export class Hud {
   }
 
   sync(state: GameState): void {
+    // La mini-carte d'abord : son bouton compte dans la place laissée au texte d'état.
+    this.miniMap.sync(state);
+    this.refreshMiniMap();
     const player = state.players.find((candidate) => candidate.id === state.currentPlayer);
     const name = FACTIONS[state.currentPlayer].name;
     // Défense de forteresse : jours à tenir encore.
     const siege = state.siege
       ? ` · tenir ${Math.max(0, state.siege.untilDay - state.day + 1)} j`
       : '';
-    this.status.setText(
-      `Jour ${state.day} · ${name} · ${formatGold(player?.funds ?? 0)} or${siege}`,
-    );
-    this.statusPanel.setSize(Math.ceil((this.status.width + 32) / GRID) * GRID, BAR_H);
+    const gold = `${formatGold(player?.funds ?? 0)} or`;
+    // Écran étroit (téléphone) : sans le nom du peuple (la pastille a sa couleur), puis
+    // sans « Jour », pour ne pas passer sous les boutons.
+    const room = this.leftmostButton().x - MARGIN * 2 - STATUS_PAD;
+    const variants = [
+      `Jour ${state.day} · ${name} · ${gold}${siege}`,
+      `Jour ${state.day} · ${gold}${siege}`,
+      `J${state.day} · ${gold}${siege}`,
+    ];
+    for (const text of variants) {
+      this.status.setText(text);
+      if (this.status.width <= room) break;
+    }
+    this.statusPanel.setSize(Math.ceil((this.status.width + STATUS_PAD) / GRID) * GRID, BAR_H);
     this.teamPip.setFillStyle(TEAM_COLORS[state.currentPlayer]);
-    this.miniMap.sync(state);
-    this.refreshMiniMap();
     this.placeInfo();
   }
 
@@ -229,10 +251,17 @@ export class Hud {
     this.buttonLabel.setText(text);
   }
 
-  /** Pause indisponible pendant le tour de l'IA : le bouton est estompé. */
+  /** Pause et Quitter indisponibles pendant le tour de l'IA : les boutons sont estompés. */
   setPauseEnabled(enabled: boolean): void {
-    this.pauseButton.setAlpha(enabled ? 1 : 0.4);
-    this.pauseIcon.setAlpha(enabled ? 1 : 0.4);
+    const alpha = enabled ? 1 : 0.4;
+    for (const object of [this.pauseButton, this.pauseLabel, this.quitButton, this.quitLabel]) {
+      object.setAlpha(alpha);
+    }
+  }
+
+  /** Bouton le plus à gauche de la barre (la mini-carte n'a de bouton que si elle sert). */
+  private leftmostButton(): Phaser.GameObjects.NineSlice {
+    return this.mapButton.visible ? this.mapButton : this.quitButton;
   }
 
   setVisible(visible: boolean): void {

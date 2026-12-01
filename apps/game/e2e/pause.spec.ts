@@ -9,7 +9,7 @@ async function clickPauseButton(page: Page): Promise<void> {
       .__ANTIQUA_GAME__;
     const rect = game.canvas.getBoundingClientRect();
     const zoom = rect.width / 640;
-    // Bouton pause : x de 504 à 528, barre en y 4 à 28 (640 − 4 − 104 − 4 − 24).
+    // Bouton « Pause » : x de 472 à 528, barre en y 4 à 28 (640 − 4 − 104 − 4 − 56).
     return { x: rect.left + 516 * zoom, y: rect.top + 16 * zoom };
   });
   await page.mouse.move(point.x, point.y);

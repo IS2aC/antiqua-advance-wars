@@ -105,11 +105,11 @@ async function miniMapPoints(page: Page): Promise<{
         (c.list ?? []).some((n) => n.type === 'Zone'),
     );
     const zone = mini?.list?.find((n) => n.type === 'Zone');
-    // Le bouton : premier bouton de la barre (avant la pause et « Fin de tour »).
+    // Barre : bouton de la mini-carte, « Quitter », « Pause », « Fin de tour », dans cet ordre.
     const bar = containers.find(
       (c) =>
         c.type === 'Container' &&
-        (c.list ?? []).filter((n) => n.type === 'NineSlice' && n.input).length === 3,
+        (c.list ?? []).filter((n) => n.type === 'NineSlice' && n.input).length === 4,
     );
     const button = bar?.list?.find((n) => n.type === 'NineSlice' && n.input)?.getBounds?.();
     if (!button) throw new Error('Bouton de la mini-carte introuvable');
@@ -158,4 +158,51 @@ test('au doigt : la mini-carte déplace la vue, et son bouton la cache', async (
   await waitForScene(page, 'Battle');
   await waitForMode(page, 'idle', 20_000);
   expect((await miniMapPoints(page)).map).toBeNull();
+});
+
+/** Centre (pixels logiques d'écran) d'un bouton de la barre : 0 mini-carte, 1 « Quitter »… */
+async function barButton(page: Page, index: number): Promise<{ x: number; y: number }> {
+  return page.evaluate((index) => {
+    interface Node {
+      type?: string;
+      list?: Node[];
+      input?: unknown;
+      getBounds?: () => { centerX: number; centerY: number };
+    }
+    const game = (window as unknown as { __ANTIQUA_GAME__: PhaserLike }).__ANTIQUA_GAME__;
+    const containers = game.scene.getScene('Battle').children.list as Node[];
+    const buttons = containers
+      .map((c) => (c.list ?? []).filter((n) => n.type === 'NineSlice' && n.input))
+      .find((list) => list.length === 4);
+    const bounds = buttons?.[index]?.getBounds?.();
+    if (!bounds) throw new Error('Bouton de la barre introuvable');
+    return { x: bounds.centerX, y: bounds.centerY };
+  }, index);
+}
+
+test('au doigt : « Quitter » demande confirmation, puis sauvegarde et revient au menu', async ({
+  page,
+}) => {
+  await page.goto('/jeu.html?mode=ia');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await waitForScene(page, 'Battle');
+  await waitForMode(page, 'idle', 20_000);
+
+  // « Non, rester » : retour à la partie, rien de sauvegardé.
+  const quit = await barButton(page, 1);
+  await tapLogical(page, quit.x, quit.y, false);
+  await waitForMode(page, 'paused');
+  let row = await menuRow(page, 0);
+  await tapLogical(page, row.x, row.y, false);
+  await waitForMode(page, 'idle');
+  expect(await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY)).toBeNull();
+
+  // « Oui, quitter » : la partie est sauvegardée, retour à la page de garde.
+  await tapLogical(page, quit.x, quit.y, false);
+  await waitForMode(page, 'paused');
+  row = await menuRow(page, 1);
+  await tapLogical(page, row.x, row.y, false);
+  await page.waitForURL((url) => !url.pathname.endsWith('jeu.html'));
+  expect(await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY)).not.toBeNull();
 });

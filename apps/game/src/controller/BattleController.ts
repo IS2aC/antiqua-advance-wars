@@ -275,6 +275,28 @@ export class BattleController {
     this.onFinished('menu');
   }
 
+  /**
+   * Bouton « Quitter » : après confirmation, retour au menu principal. La partie est
+   * sauvegardée telle quelle (en ligne, le serveur la garde : on la reprend depuis le salon).
+   * Mêmes moments que la pause : jamais pendant une animation ou le tour de l'IA.
+   */
+  async requestQuit(): Promise<void> {
+    if (this.mode !== 'idle' && this.mode !== 'inspecting') return;
+    this.clearSelection();
+    this.mode = 'paused';
+    const quit = await this.views.pauseMenu.confirmQuit(
+      this.remote
+        ? 'La partie continue en ligne : reprends-la depuis le salon.'
+        : 'La partie est sauvegardée : « Continuer » la reprendra ici.',
+    );
+    if (!quit) {
+      this.mode = 'idle';
+      return;
+    }
+    if (!this.remote) saveGame(this.state, this.aiPlayers);
+    this.onFinished('menu');
+  }
+
   /** Bouton du HUD : « Fin de tour », ou « Accélérer » pendant le tour de l'IA. */
   requestEndTurn(): void {
     if (this.mode === 'ai' || this.mode === 'remote') {

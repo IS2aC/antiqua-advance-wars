@@ -29,6 +29,7 @@ export class PauseMenu {
   private readonly menu: ActionMenu;
   private readonly overlay: Phaser.GameObjects.Container;
   private readonly hint: Phaser.GameObjects.Text;
+  private readonly title: Phaser.GameObjects.Text;
 
   constructor(scene: Phaser.Scene) {
     this.menu = new ActionMenu(scene, true, 66);
@@ -36,14 +37,14 @@ export class PauseMenu {
       .rectangle(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT, 0x000000, 0.6)
       .setOrigin(0)
       .setInteractive(); // bloque les clics sur la carte pendant la pause
-    const title = uiText(scene, LOGICAL_WIDTH / 2, GRID * 13, 'Pause', 'large', {
+    this.title = uiText(scene, LOGICAL_WIDTH / 2, GRID * 13, 'Pause', 'large', {
       outline: true,
     }).setOrigin(0.5);
     this.hint = uiText(scene, LOGICAL_WIDTH / 2, GRID * 17, '', 'small', {
       color: HINT_COLOR,
       outline: true,
     }).setOrigin(0.5);
-    this.overlay = scene.add.container(0, 0, [shade, title, this.hint]);
+    this.overlay = scene.add.container(0, 0, [shade, this.title, this.hint]);
     pinToScreen(this.overlay).setDepth(65).setVisible(false);
   }
 
@@ -73,6 +74,7 @@ export class PauseMenu {
     onChangeScenes: (setting: CombatSetting) => void,
   ): Promise<PauseChoice> {
     let scenes = combatScenes;
+    this.title.setText('Pause');
     this.overlay.setVisible(true);
     try {
       for (;;) {
@@ -103,6 +105,28 @@ export class PauseMenu {
         );
         if (sure === 'oui') return 'abandonner';
       }
+    } finally {
+      this.overlay.setVisible(false);
+    }
+  }
+
+  /**
+   * Bouton « Quitter » du HUD : confirmation, puis vrai si le joueur quitte. `hint` dit ce
+   * que devient la partie (sauvegardée ici, ou gardée par le serveur en ligne).
+   */
+  async confirmQuit(hint: string): Promise<boolean> {
+    this.title.setText('Quitter ?');
+    this.hint.setText(hint);
+    this.overlay.setVisible(true);
+    try {
+      const choice = await this.menu.open(
+        [
+          { value: 'rester', label: 'Non, rester' },
+          { value: 'quitter', label: 'Oui, quitter' },
+        ],
+        { top: MENU_TOP },
+      );
+      return choice === 'quitter';
     } finally {
       this.overlay.setVisible(false);
     }
