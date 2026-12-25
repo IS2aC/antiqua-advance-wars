@@ -12,7 +12,7 @@ Monorepo pnpm :
 | ---------------------- | ------------------------- | ------------------------------------------------------ |
 | `packages/engine`      | `@antiqua/engine`         | Moteur de règles, **TypeScript pur, zéro dépendance**  |
 | `apps/game`            | `@antiqua/game`           | Client Phaser 4 + Vite (rendu, input, UI)              |
-| `apps/site`            | `@antiqua/site`           | Site vitrine Astro                                     |
+| `apps/site`            | `@antiqua/site`           | Landing (HTML, CSS, JS sans framework)                 |
 | `apps/server`          | `@antiqua/server`         | Comptes, présence, jeu en ligne (Fastify + PostgreSQL) |
 | `packages/protocol`    | `@antiqua/protocol`       | Messages du jeu en ligne (types partagés)              |
 | `tools/asset-pipeline` | `@antiqua/asset-pipeline` | Pipeline d'assets Node (`pnpm assets:build`)           |
@@ -24,6 +24,11 @@ Monorepo pnpm :
 - API du moteur : `applyAction(state, action) → { state, events }`. Immuable, déterministe (PRNG mulberry32 à graine stockée dans l'état).
 - Le rendu traduit les clics en `Action`, envoie au moteur, puis joue les `GameEvent` dans l'ordre (`EventPlayer`). **La vue ne modifie jamais l'état.**
 - Une action illégale renvoie une erreur typée, jamais d'exception silencieuse.
+
+### Landing (`apps/site`)
+
+- Page statique sans framework : `src/index.html`, `style.css`, `main.js`, textes français et anglais dans `src/i18n.js` (clés `data-t` et listes dessinées par `main.js`). Charte de la page de garde du jeu : or, cramoisi, bruns, Cinzel et Plus Jakarta Sans (auto-hébergées, `@fontsource`).
+- `scripts/build.mjs` → `dist/` : textes français recopiés dans le HTML, captures `images/*.png` en WebP, jaquette, logo, écussons et portraits repris de `apps/game/public/assets/garde`, sprites d'unités découpés des atlas du jeu (lancer `pnpm assets:cover` et `assets:build` avant si besoin). `GAME_URL` change l'adresse du jeu des boutons « Jouer ». `pnpm dev:site` construit puis sert sur le port 4321 (`PORT`).
 
 ### Comptes et serveur (`apps/server`)
 
@@ -77,7 +82,7 @@ Monorepo pnpm :
 ```bash
 pnpm install          # dépendances
 pnpm dev              # client de jeu (http://localhost:5173)
-pnpm dev:site         # site vitrine
+pnpm dev:site         # landing (http://localhost:4321)
 pnpm dev:server       # serveur des comptes (base : voir docker-compose.yml)
 pnpm test             # tests (Vitest, couverture du moteur)
 pnpm lint             # ESLint + Prettier

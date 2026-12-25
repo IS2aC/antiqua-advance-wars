@@ -2,15 +2,18 @@
   "name": "@antiqua/site",
   "version": "0.0.0",
   "private": true,
+  "description": "Landing page d'Alkébulan : page statique (HTML, CSS, JS sans framework).",
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "typecheck": "astro sync",
+    "dev": "node scripts/build.mjs && node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs",
+    "typecheck": "echo \"(site) pas de TypeScript\"",
     "test": "echo \"(site) pas de tests\""
   },
-  "dependencies": {
-    "astro": "^7.3.8"
+  "devDependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/cinzel": "^5.3.1",
+    "sharp": "^0.35.5"
   }
 }
