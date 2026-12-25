@@ -824,6 +824,55 @@ body {
   outline-offset: 1px;
 }
 
+.compte__google[hidden] {
+  display: none;
+}
+
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border: 1px solid #747775;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #1f1f1f;
+  font: 600 0.9375rem var(--font-ui);
+  text-decoration: none;
+}
+
+.google:hover {
+  background: #f7f5f1;
+}
+
+.google:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.google svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.compte__ou {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.875rem 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.compte__ou::before,
+.compte__ou::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--card-border);
+}
+
 .compte__form {
   display: flex;
   flex-direction: column;

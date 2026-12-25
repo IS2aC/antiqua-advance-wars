@@ -62,6 +62,17 @@ export const login = (email: string, motDePasse: string) =>
     body: JSON.stringify({ email, motDePasse }),
   });
 
+/** Première connexion avec Google : il ne manque que le pseudo. */
+export const signupWithGoogle = (pseudo: string) =>
+  call<{ joueur: Player }>('google/inscription', {
+    method: 'POST',
+    body: JSON.stringify({ pseudo }),
+  });
+
+/** Moyens de connexion proposés par le serveur ; aucun s'il ne répond pas. */
+export const fetchMeans = () =>
+  call<{ google: boolean }>('moyens').catch(() => ({ google: false }));
+
 export const logout = () => call<void>('deconnexion', { method: 'POST' });
 
 /**

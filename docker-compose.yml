@@ -5,7 +5,8 @@
 #   1. Créer un service « Compose », source = ce dépôt Git, branche à déployer,
 #      chemin du fichier = ./docker-compose.yml.
 #   2. Onglet « Environment » : POSTGRES_PASSWORD (mot de passe fort, à garder : il protège
-#      la base des joueurs).
+#      la base des joueurs). Connexion avec Google : GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+#      et PUBLIC_URL si le domaine n'est pas celui par défaut (voir .env.example).
 #   3. Onglet « Domains » : service `alkebulan`, port 80, ton nom de domaine,
 #      HTTPS activé avec Let's Encrypt. Dokploy ajoute lui-même les labels Traefik
 #      et le réseau ; ne pas publier de port ici.
@@ -41,6 +42,10 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:-alkebulan-dev}
       # Cookie de session « Secure » : true derrière HTTPS (Dokploy).
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Connexion avec Google (facultative : sans ces valeurs, le bouton est caché).
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PUBLIC_URL: ${PUBLIC_URL:-https://alkebulan.labis2ac.com}
     expose:
       - '3000'
     depends_on:

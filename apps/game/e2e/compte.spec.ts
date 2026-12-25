@@ -33,6 +33,27 @@ test.describe('sans session', () => {
     await expect(page).toHaveURL(/\/portail\.html$/);
   });
 
+  test('Google : le bouton est proposé, un nouveau joueur choisit son pseudo', async ({ page }) => {
+    await page.route('**/api/moyens', (route) => route.fulfill({ json: { google: true } }));
+    await page.route('**/api/google/inscription', (route) =>
+      route.fulfill({
+        status: 201,
+        json: { joueur: { id: 'a', pseudo: 'Amina', email: 'a@ex.org' } },
+      }),
+    );
+    await page.goto('/portail.html');
+    const google = page.getByRole('link', { name: 'Continuer avec Google' });
+    await expect(google).toHaveAttribute('href', './api/google');
+    await page.goto('about:blank');
+    await page.goto('/portail.html#google-pseudo');
+    await expect(page.getByRole('dialog', { name: 'Choisis ton pseudo' })).toBeVisible();
+    await expect(google).toBeHidden();
+    await expect(page.getByLabel('Email')).toBeHidden();
+    await page.getByRole('textbox', { name: 'Pseudo' }).fill('Amina');
+    await page.getByRole('button', { name: 'Commencer à jouer' }).click();
+    await expect(page.locator('#joueur-pseudo')).toHaveText('Amina');
+  });
+
   test('connexion réussie : accès au menu', async ({ page }) => {
     await page.route('**/api/connexion', (route) =>
       route.fulfill({ json: { joueur: { id: 'a', pseudo: 'Amina', email: 'a@ex.org' } } }),
