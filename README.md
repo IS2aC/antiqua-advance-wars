@@ -104,7 +104,7 @@ flowchart TB
     PUB["public/assets<br/>atlas, images (générés)"]
   end
 
-  SITE["apps/site<br/>vitrine Astro"]
+  SITE["apps/site<br/>landing statique"]
 
   RAW --> PIPE
   PAL --> PIPE
@@ -275,7 +275,7 @@ flowchart LR
 │  │  ├─ src/{garde,scenes,controller,animation,view,ui,persistence}/
 │  │  ├─ public/assets/    # généré : atlas/, garde/
 │  │  └─ e2e/              # parcours Playwright
-│  └─ site/                # vitrine Astro (étape 8)
+│  └─ site/                # landing statique (HTML, CSS, JS)
 ├─ tools/
 │  ├─ asset-pipeline/      # art → atlas, images de garde
 │  └─ cli/                 # pnpm match
