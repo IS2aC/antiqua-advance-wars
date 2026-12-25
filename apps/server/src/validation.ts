@@ -27,20 +27,25 @@ const text = (body: unknown, key: string): string => {
 
 export const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-export function checkSignup(body: unknown): Checked<SignupInput> {
+export function checkPseudo(body: unknown): Checked<string> {
   const pseudo = text(body, 'pseudo').trim();
+  return PSEUDO.test(pseudo)
+    ? { ok: true, value: pseudo }
+    : { ok: false, error: 'Pseudo : 3 à 20 caractères, lettres, chiffres, - ou _.' };
+}
+
+export function checkSignup(body: unknown): Checked<SignupInput> {
+  const pseudo = checkPseudo(body);
   const email = normalizeEmail(text(body, 'email'));
   const password = text(body, 'motDePasse');
-  if (!PSEUDO.test(pseudo)) {
-    return { ok: false, error: 'Pseudo : 3 à 20 caractères, lettres, chiffres, - ou _.' };
-  }
+  if (!pseudo.ok) return pseudo;
   if (email.length > 254 || !EMAIL.test(email))
     return { ok: false, error: 'Adresse email invalide.' };
   if (password.length < PASSWORD_MIN) {
     return { ok: false, error: `Mot de passe : au moins ${PASSWORD_MIN} caractères.` };
   }
   if (password.length > PASSWORD_MAX) return { ok: false, error: 'Mot de passe trop long.' };
-  return { ok: true, value: { pseudo, email, password } };
+  return { ok: true, value: { pseudo: pseudo.value, email, password } };
 }
 
 export function checkLogin(body: unknown): Checked<LoginInput> {

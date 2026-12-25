@@ -34,6 +34,7 @@ Monorepo pnpm :
 
 - Pas d'accès au jeu sans compte : la page de garde est floutée derrière « Se connecter / Créer un compte » (`src/garde/compte.ts`), `jeu.html` renvoie à la page de garde sans session (`src/main.ts`). Client de l'API : `src/compte/api.ts`.
 - API sous `/api` : `inscription`, `connexion`, `deconnexion`, `moi`, `sante`, WebSocket `presence` (nombre de joueurs en ligne). Mots de passe hachés scrypt, session = cookie HttpOnly (`alk_session`), seule l'empreinte SHA-256 du jeton est en base. Schéma créé au démarrage (`pg-store.ts`) ; tests sur `MemoryStore`, sans base.
+- Connexion avec Google (`src/google.ts`, code OAuth + PKCE côté serveur) : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `PUBLIC_URL` (`.env` à la racine, modèle `.env.example`, ou Dokploy) ; sans eux le bouton est caché (`/api/moyens`). Nouveau joueur : il choisit son pseudo (`portail.html#google-pseudo`). Même email qu'un compte par mot de passe : Google y est rattaché, le mot de passe et les sessions sont supprimés (l'email n'avait jamais été vérifié).
 - En développement : `docker compose -f docker-compose.yml -f compose.local.yml up -d db`, puis `pnpm dev:server` (port 3000) ; Vite relaie `/api` (`vite.config.ts`). Tests de bout en bout : `e2e/fixtures.ts` simule un joueur connecté (`connecte: false` pour l'écran de connexion) ; `E2E_PORT` si 5173 est pris.
 
 ### Jeu en ligne (J1 contre J2, JN)

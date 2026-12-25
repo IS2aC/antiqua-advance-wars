@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS joueurs (
   mot_de_passe text NOT NULL,
   cree_le timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE joueurs ADD COLUMN IF NOT EXISTS google_id text UNIQUE;
 CREATE UNIQUE INDEX IF NOT EXISTS joueurs_pseudo_unique ON joueurs (lower(pseudo));
 CREATE TABLE IF NOT EXISTS sessions (
   jeton text PRIMARY KEY,
@@ -37,6 +38,7 @@ interface UserRow {
   pseudo: string;
   email: string;
   mot_de_passe: string;
+  google_id: string | null;
 }
 
 const toUser = (row: UserRow): User => ({
@@ -44,6 +46,7 @@ const toUser = (row: UserRow): User => ({
   pseudo: row.pseudo,
   email: row.email,
   passwordHash: row.mot_de_passe,
+  googleId: row.google_id,
 });
 
 export class PgStore implements Store {
@@ -60,11 +63,16 @@ export class PgStore implements Store {
     return new PgStore(pool);
   }
 
-  async createUser(pseudo: string, email: string, passwordHash: string): Promise<CreateUserResult> {
+  async createUser(
+    pseudo: string,
+    email: string,
+    passwordHash: string,
+    googleId?: string,
+  ): Promise<CreateUserResult> {
     try {
       const { rows } = await this.pool.query<UserRow>(
-        'INSERT INTO joueurs (pseudo, email, mot_de_passe) VALUES ($1, $2, $3) RETURNING *',
-        [pseudo, email, passwordHash],
+        'INSERT INTO joueurs (pseudo, email, mot_de_passe, google_id) VALUES ($1, $2, $3, $4) RETURNING *',
+        [pseudo, email, passwordHash, googleId ?? null],
       );
       const row = rows[0];
       if (!row) throw new Error('Insertion du joueur sans résultat');
@@ -86,6 +94,24 @@ export class PgStore implements Store {
       email,
     ]);
     return rows[0] ? toUser(rows[0]) : null;
+  }
+
+  async findUserByGoogleId(googleId: string): Promise<User | null> {
+    const { rows } = await this.pool.query<UserRow>('SELECT * FROM joueurs WHERE google_id = $1', [
+      googleId,
+    ]);
+    return rows[0] ? toUser(rows[0]) : null;
+  }
+
+  async linkGoogle(userId: string, googleId: string): Promise<void> {
+    // Une seule requête : le rattachement et la fermeture des sessions vont ensemble.
+    await this.pool.query(
+      `WITH rattache AS (
+         UPDATE joueurs SET google_id = $2, mot_de_passe = '' WHERE id = $1 RETURNING id
+       )
+       DELETE FROM sessions WHERE joueur_id IN (SELECT id FROM rattache)`,
+      [userId, googleId],
+    );
   }
 
   async createSession(userId: string, expiresAt: Date): Promise<string> {

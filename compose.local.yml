@@ -7,6 +7,7 @@ services:
   server:
     environment:
       COOKIE_SECURE: 'false'
+      PUBLIC_URL: 'http://localhost:${WEB_PORT:-8080}'
   db:
     ports:
       - '127.0.0.1:5432:5432'

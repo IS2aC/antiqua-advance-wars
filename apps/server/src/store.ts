@@ -6,7 +6,9 @@ export interface User {
   readonly id: string;
   readonly pseudo: string;
   readonly email: string;
+  /** Vide : compte qui se connecte seulement avec Google. */
   readonly passwordHash: string;
+  readonly googleId: string | null;
 }
 
 /** Profil renvoyé au client (jamais l'empreinte du mot de passe). */
@@ -29,7 +31,18 @@ export interface StoredOnlineGame {
 }
 
 export interface Store {
-  createUser(pseudo: string, email: string, passwordHash: string): Promise<CreateUserResult>;
+  createUser(
+    pseudo: string,
+    email: string,
+    passwordHash: string,
+    googleId?: string,
+  ): Promise<CreateUserResult>;
+  findUserByGoogleId(googleId: string): Promise<User | null>;
+  /**
+   * Rattache Google à un compte créé par mot de passe. L'email n'avait jamais été vérifié :
+   * le mot de passe et les sessions sont supprimés, au cas où un autre aurait pris l'adresse.
+   */
+  linkGoogle(userId: string, googleId: string): Promise<void>;
   findUserByEmail(email: string): Promise<User | null>;
   /** Crée une session ; renvoie le jeton à mettre dans le cookie. */
   createSession(userId: string, expiresAt: Date): Promise<string>;
@@ -52,19 +65,43 @@ export class MemoryStore implements Store {
   private readonly sessions = new Map<string, { userId: string; expiresAt: Date }>();
   private readonly games = new Map<string, StoredOnlineGame>();
 
-  async createUser(pseudo: string, email: string, passwordHash: string): Promise<CreateUserResult> {
+  async createUser(
+    pseudo: string,
+    email: string,
+    passwordHash: string,
+    googleId?: string,
+  ): Promise<CreateUserResult> {
     for (const user of this.users.values()) {
       if (user.email === email) return { ok: false, conflict: 'email' };
       if (user.pseudo.toLowerCase() === pseudo.toLowerCase())
         return { ok: false, conflict: 'pseudo' };
     }
-    const user: User = { id: randomUUID(), pseudo, email, passwordHash };
+    const user: User = {
+      id: randomUUID(),
+      pseudo,
+      email,
+      passwordHash,
+      googleId: googleId ?? null,
+    };
     this.users.set(user.id, user);
     return { ok: true, user };
   }
 
   async findUserByEmail(email: string): Promise<User | null> {
     return [...this.users.values()].find((user) => user.email === email) ?? null;
+  }
+
+  async findUserByGoogleId(googleId: string): Promise<User | null> {
+    return [...this.users.values()].find((user) => user.googleId === googleId) ?? null;
+  }
+
+  async linkGoogle(userId: string, googleId: string): Promise<void> {
+    const user = this.users.get(userId);
+    if (!user) return;
+    this.users.set(userId, { ...user, googleId, passwordHash: '' });
+    for (const [key, session] of this.sessions) {
+      if (session.userId === userId) this.sessions.delete(key);
+    }
   }
 
   async createSession(userId: string, expiresAt: Date): Promise<string> {
