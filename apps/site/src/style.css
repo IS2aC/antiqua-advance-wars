@@ -1085,7 +1085,8 @@ dialog::backdrop {
     display: none;
   }
   .tools .play-link {
-    display: none;
+    padding-inline: 12px;
+    white-space: nowrap;
   }
   .crests {
     grid-template-columns: repeat(3, minmax(0, 1fr));

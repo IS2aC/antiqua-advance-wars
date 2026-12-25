@@ -5,7 +5,7 @@
   "description": "Landing page d'Alkébulan : page statique (HTML, CSS, JS sans framework).",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/build.mjs && node scripts/serve.mjs",
+    "dev": "GAME_URL=${GAME_URL:-http://localhost:5173/portail.html} node scripts/build.mjs && node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/serve.mjs",
     "typecheck": "echo \"(site) pas de TypeScript\"",

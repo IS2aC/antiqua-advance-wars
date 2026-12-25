@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @antiqua/game dev",
+    "dev": "pnpm --filter @antiqua/site build && pnpm --filter @antiqua/game dev",
     "dev:site": "pnpm --filter @antiqua/site dev",
     "dev:server": "pnpm --filter @antiqua/server dev",
     "build": "pnpm -r build",

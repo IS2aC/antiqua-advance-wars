@@ -16,6 +16,14 @@
       content="Six royaumes, une grille, et ta stratégie. Jeu de tactique gratuit dans le navigateur."
     />
     <meta property="og:image" content="assets/jaquette.webp" />
+    <script>
+      // Jeu installé avant l'arrivée de la landing : il s'ouvre encore ici, on va au menu.
+      if (
+        matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches ||
+        navigator.standalone
+      )
+        location.replace('portail.html');
+    </script>
     <link rel="icon" href="assets/favicon-32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
     <link rel="preload" href="assets/jaquette.webp" as="image" fetchpriority="high" />
@@ -94,7 +102,7 @@
             <button type="button" lang="en" data-lang="en" aria-pressed="false">English</button>
           </div>
         </div>
-        <a class="btn-gold small play-link" href="#jouer" data-t="navPlay">Jouer</a>
+        <a class="btn-gold small play-link" href="portail.html" data-t="navLogin">Se connecter</a>
         <button
           id="burger"
           type="button"
@@ -130,7 +138,7 @@
             villages et marche sur le QG adverse.
           </p>
           <div class="actions">
-            <a class="btn-gold play-link" href="#jouer"
+            <a class="btn-gold play-link" href="portail.html#inscription"
               ><svg aria-hidden="true"><use href="#i-play" /></svg
               ><span data-t="play">Jouer gratuitement</span></a
             >
@@ -244,7 +252,7 @@
             tablette, ou sur téléphone tenu à l’horizontale. Crée ton compte et lance ta première
             bataille.
           </p>
-          <a class="btn-gold big game-link" href="https://alkebulan.labis2ac.com/"
+          <a class="btn-gold big game-link" href="portail.html#inscription"
             ><svg aria-hidden="true"><use href="#i-play" /></svg
             ><span data-t="playButton">Créer un compte et jouer</span></a
           >

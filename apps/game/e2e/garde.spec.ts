@@ -13,7 +13,7 @@ test('à deux joueurs : on choisit son peuple et celui de l’IA', async ({ page
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/');
+  await page.goto('/portail.html');
   await page.evaluate((key) => localStorage.removeItem(key), SAVE_KEY);
   await page.reload();
 
@@ -72,7 +72,7 @@ test('la page de garde propose de continuer une partie sauvegardée', async ({ p
     },
   });
 
-  await page.goto('/');
+  await page.goto('/portail.html');
   const resume = page.getByRole('link', { name: /Continuer la partie/ });
   await expect(resume).toBeVisible();
   await expect(resume).toContainText("Le Gué du Nil · jour 7 · contre l'IA");
@@ -88,7 +88,7 @@ test('la page de garde lance la carte à 4 royaumes, Koush contre 3 IA', async (
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
-  await page.goto('/');
+  await page.goto('/portail.html');
   await openBattle(page);
   await page.getByRole('link', { name: /J1 vs 3 CPU/ }).click();
   const choice = page.getByRole('dialog', { name: 'Choisis ton peuple' });
@@ -117,7 +117,7 @@ test('la page de garde lance la carte à 4 royaumes, Koush contre 3 IA', async (
 });
 
 test('on peut choisir un autre peuple : Carthage contre 3 IA', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/portail.html');
   await openBattle(page);
   await page.getByRole('link', { name: /J1 vs 3 CPU/ }).click();
   const choice = page.getByRole('dialog', { name: 'Choisis ton peuple' });
@@ -144,7 +144,7 @@ test('on peut choisir un autre peuple : Carthage contre 3 IA', async ({ page }) 
 });
 
 test('Échap revient au choix de son peuple, puis ferme sans lancer de partie', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/portail.html');
   await openBattle(page);
   await page.getByRole('link', { name: /J1 vs CPU/ }).click();
   await page.getByRole('dialog', { name: 'Choisis ton peuple' }).getByRole('link').first().click();
@@ -154,11 +154,11 @@ test('Échap revient au choix de son peuple, puis ferme sans lancer de partie', 
   await expect(choice.getByRole('link')).toHaveCount(6);
   await page.keyboard.press('Escape');
   await expect(choice).toBeHidden();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/portail\.html$/);
 });
 
 test('duel sur la côte : carte avec mer et ports, peuples au choix', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/portail.html');
   await page.evaluate((key) => localStorage.removeItem(key), SAVE_KEY);
   await page.reload();
   await openBattle(page);
@@ -180,7 +180,7 @@ test('duel sur la côte : carte avec mer et ports, peuples au choix', async ({ p
 });
 
 test('défense de forteresse : peuples, difficulté, compte à rebours', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/portail.html');
   await page.evaluate((key) => localStorage.removeItem(key), SAVE_KEY);
   await page.reload();
   await openBattle(page);
@@ -206,7 +206,7 @@ test('défense de forteresse : peuples, difficulté, compte à rebours', async (
 test('Sosso sur la carte à 4 royaumes : il prend le premier camp, contre 3 IA', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/portail.html');
   await openBattle(page);
   await page.getByRole('link', { name: /J1 vs 3 CPU/ }).click();
   await page
@@ -227,7 +227,7 @@ test('Sosso sur la carte à 4 royaumes : il prend le premier camp, contre 3 IA',
 });
 
 test('duel : Dahomey contre Sosso', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/portail.html');
   await openBattle(page);
   await page.getByRole('link', { name: /J1 vs CPU/ }).click();
   await page

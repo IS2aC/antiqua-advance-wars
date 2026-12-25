@@ -11,7 +11,7 @@ async function signUp(browser: Browser, name: string, entry = /J1 vs J2 online/)
   const context = await browser.newContext();
   const page = await context.newPage();
   const stamp = `${Date.now() % 1_000_000}${Math.floor(Math.random() * 100)}`;
-  await page.goto('/');
+  await page.goto('/portail.html');
   await page.getByRole('tab', { name: 'Créer un compte' }).click();
   await page.getByLabel('Pseudo').fill(`${name}${stamp}`);
   await page.getByLabel('Email').fill(`${name}${stamp}@exemple.org`);
