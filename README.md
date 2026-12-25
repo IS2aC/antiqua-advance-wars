@@ -57,7 +57,7 @@ Prérequis : Node 22 et pnpm 10 (`corepack enable`).
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:5173 : page de garde, puis le jeu
+pnpm dev            # http://localhost:5173 : landing, page de garde (/portail.html), puis le jeu
 ```
 
 | Commande | Rôle |
@@ -99,7 +99,7 @@ flowchart TB
   end
 
   subgraph Game["apps/game (Phaser 4)"]
-    GARDE["index.html<br/>page de garde"]
+    GARDE["portail.html<br/>page de garde"]
     JEU["jeu.html<br/>bataille"]
     PUB["public/assets<br/>atlas, images (générés)"]
   end
@@ -209,7 +209,7 @@ elle bat un joueur passif en 9 jours et le joueur aléatoire 10 fois sur 10.
 
 | Élément | Rôle |
 | --- | --- |
-| `index.html` + `src/garde/` | Page de garde HTML/CSS, sans Phaser : Nouvelle partie, Continuer, À deux |
+| `portail.html` + `src/garde/` | Page de garde HTML/CSS, sans Phaser : Nouvelle partie, Continuer, À deux |
 | `jeu.html` + `src/main.ts` | Jeu Phaser 4, résolution logique 640×384 (20×12 cases), zoom entier ×1/×2/×3 |
 | `src/launch.ts` | Lit `?mode=` et prépare la bataille ; recharger reprend la sauvegarde |
 | `controller/BattleController.ts` | Seul endroit qui crée des `Action` et remplace l'état ; modes `idle`, `selected`, `menu`, `targeting`, `ai`, `over` |
@@ -270,7 +270,7 @@ flowchart LR
 │  └─ test/                # un fichier de test par règle
 ├─ apps/
 │  ├─ game/                # @antiqua/game — page de garde + client Phaser
-│  │  ├─ index.html        # page de garde
+│  │  ├─ portail.html      # page de garde
 │  │  ├─ jeu.html          # le jeu
 │  │  ├─ src/{garde,scenes,controller,animation,view,ui,persistence}/
 │  │  ├─ public/assets/    # généré : atlas/, garde/

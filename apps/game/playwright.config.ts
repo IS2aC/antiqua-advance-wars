@@ -31,7 +31,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: `pnpm exec vite --port ${port} --strictPort`,
+      command: `pnpm --filter @antiqua/site build && pnpm exec vite --port ${port} --strictPort`,
       url: `http://localhost:${port}`,
       env: { API_PORT: String(apiPort) },
       reuseExistingServer: !process.env.CI,

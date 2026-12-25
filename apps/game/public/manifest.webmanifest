@@ -4,7 +4,7 @@
   "description": "Tactique au tour par tour en Afrique : six royaumes s'affrontent.",
   "lang": "fr",
   "id": "./",
-  "start_url": "./",
+  "start_url": "./portail.html",
   "scope": "./",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

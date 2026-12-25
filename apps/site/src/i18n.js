@@ -9,7 +9,7 @@ window.TEXTS = {
     navPeoples: 'Les peuples',
     navTroops: 'Les troupes',
     navGallery: 'Galerie',
-    navPlay: 'Jouer',
+    navLogin: 'Se connecter',
     kicker: 'Afrique et Méditerranée antiques',
     heroText:
       'Six royaumes se disputent le continent. Commande tes armées case par case, prends les villages et marche sur le QG adverse.',
@@ -222,7 +222,7 @@ window.TEXTS = {
     navPeoples: 'Peoples',
     navTroops: 'Troops',
     navGallery: 'Gallery',
-    navPlay: 'Play',
+    navLogin: 'Log in',
     kicker: 'Ancient Africa and the Mediterranean',
     heroText:
       'Six kingdoms fight over the continent. Lead your armies square by square, take the villages and march on the enemy HQ.',

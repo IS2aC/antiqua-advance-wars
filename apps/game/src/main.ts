@@ -22,7 +22,7 @@ import { openOnlineGame } from './online/session';
 // Serveur injoignable : même chose, la page de garde le dit.
 const me = await fetchMe().catch(() => null);
 if (!me) {
-  window.location.replace('./');
+  window.location.replace('./portail.html');
   await new Promise(() => undefined);
 }
 

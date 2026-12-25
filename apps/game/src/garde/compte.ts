@@ -103,11 +103,13 @@ export function requireAccount(onReady: () => void): void {
     setTab('connexion');
   });
 
+  // Les boutons « Jouer » de la landing mènent à portail.html#inscription.
+  const firstTab: Tab = window.location.hash === '#inscription' ? 'inscription' : 'connexion';
   lock();
   fetchMe().then(
-    (me) => (me ? unlock(me.joueur, me.enLigne) : setTab('connexion')),
+    (me) => (me ? unlock(me.joueur, me.enLigne) : setTab(firstTab)),
     (failure: Error) => {
-      setTab('connexion');
+      setTab(firstTab);
       if (error) error.textContent = failure.message;
     },
   );

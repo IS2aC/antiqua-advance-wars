@@ -1,10 +1,11 @@
-// Construit la landing dans dist/ : recopie la page, les styles et les scripts, glisse les
+// Construit la landing dans dist/ : index.html à la racine, tout le reste dans landing/ (le
+// déploiement pose dist/ à côté du jeu, dont le dossier assets/ existe déjà). Recopie la page, les styles et les scripts, glisse les
 // textes français dans le HTML, embarque les polices et prépare les images :
 // - captures du jeu (images/*.png) → assets/shots/*.webp ;
 // - jaquette, logo, icônes, écussons et portraits : repris des images de la page de garde
 //   du jeu (apps/game/public/assets/garde, produites par `pnpm assets:cover`) ;
 // - sprites des unités : découpés des atlas du jeu (apps/game/public/assets/atlas).
-// GAME_URL (variable d'environnement) remplace l'adresse du jeu dans les boutons « Jouer ».
+// GAME_URL (variable d'environnement) remplace l'adresse du portail (portail.html) dans les liens.
 import { cp, mkdir, readdir, readFile, rm, writeFile, copyFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,10 +14,11 @@ import sharp from 'sharp';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = join(root, 'src');
 const out = join(root, 'dist');
-const assets = join(out, 'assets');
+const files = join(out, 'landing');
+const assets = join(files, 'assets');
 const gameAssets = join(root, '..', 'game', 'public', 'assets');
 const garde = join(gameAssets, 'garde');
-const DEFAULT_GAME_URL = 'https://alkebulan.labis2ac.com/';
+const PORTAL = 'portail.html';
 
 await rm(out, { recursive: true, force: true });
 await mkdir(join(assets, 'shots'), { recursive: true });
@@ -24,7 +26,14 @@ await mkdir(join(assets, 'peuples'), { recursive: true });
 await mkdir(join(assets, 'units'), { recursive: true });
 
 // Page, styles, scripts
-for (const f of await readdir(src)) await cp(join(src, f), join(out, f), { recursive: true });
+for (const f of await readdir(src)) {
+  await cp(join(src, f), join(f === 'index.html' ? out : files, f), { recursive: true });
+}
+// Adresses relatives à la page : dans le HTML et dans main.js (celles du CSS suivent le CSS).
+{
+  const js = join(files, 'main.js');
+  await writeFile(js, (await readFile(js, 'utf8')).replaceAll('assets/', 'landing/assets/'));
+}
 
 // Textes français dans le HTML, pour une page lisible avant l'exécution des scripts
 {
@@ -37,8 +46,9 @@ for (const f of await readdir(src)) await cp(join(src, f), join(out, f), { recur
     (m, open, _tag, key, _inner, close) =>
       typeof fr[key] === 'string' ? open + fr[key] + close : m,
   );
+  html = html.replace(/"(assets\/|style\.css|i18n\.js|main\.js)/g, '"landing/$1');
   const gameUrl = process.env.GAME_URL;
-  if (gameUrl) html = html.replaceAll(DEFAULT_GAME_URL, gameUrl);
+  if (gameUrl) html = html.replaceAll(PORTAL, gameUrl);
   await writeFile(join(out, 'index.html'), html);
 }
 

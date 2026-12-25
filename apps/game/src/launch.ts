@@ -108,5 +108,5 @@ export function battleFromUrl(search: string = window.location.search): BattleDa
 
 /** Retour à la page de garde. */
 export function goToCover(): void {
-  window.location.assign('./');
+  window.location.assign('./portail.html');
 }
